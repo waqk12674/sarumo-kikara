@@ -229,6 +229,13 @@ html[lang="en"] .next .nm b{line-break:auto} /* 英語は単語の途中で折�
 .rankBox li.me,.rankDialog li.me{color:var(--shu);font-weight:800;background:rgba(196,74,46,.08)}
 .rankBox li.empty,.rankDialog li.empty{justify-content:center;color:var(--usuzumi)}
 .rankBox li.empty::before,.rankDialog li.empty::before{content:none}
+/* 1〜3位は金・銀・銅のメダル（順位の数字を丸の中に。絵文字は端末で見た目が変わるので使わない。点数の色は変えない。2026-11-29 運営者。corn と同じ）。
+   登録の確認（#rankConfirm）も class が rankDialog なので、注意書きの li に効かないよう表（ol）の行だけに絞る */
+.rankBox ol>li:nth-child(-n+3):not(.empty),.rankDialog ol>li:nth-child(-n+3):not(.empty){align-items:center;min-height:30px;font-size:14.5px;font-weight:800}
+.rankBox ol>li:nth-child(-n+3):not(.empty)::before,.rankDialog ol>li:nth-child(-n+3):not(.empty)::before{content:counter(rk);display:grid;place-items:center;min-width:0;width:22px;height:22px;margin:0 3px 0 calc(2.2 * 13px - 22px);border-radius:50%;font-size:12px;line-height:1;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18)}
+.rankBox ol>li:nth-child(1):not(.empty)::before,.rankDialog ol>li:nth-child(1):not(.empty)::before{background:#f2c230;color:#4a3200}
+.rankBox ol>li:nth-child(2):not(.empty)::before,.rankDialog ol>li:nth-child(2):not(.empty)::before{background:#c9d0d8;color:#2e3540}
+.rankBox ol>li:nth-child(3):not(.empty)::before,.rankDialog ol>li:nth-child(3):not(.empty)::before{background:#cf8a52;color:#3e1f08}
 .tabs{display:flex;justify-content:center;gap:6px}
 .tabs button{border:1.5px solid var(--line);border-radius:999px;padding:4px 16px;font-size:13px;font-weight:700;background:rgba(240,233,219,.88)}
 .tabs button[aria-pressed="true"]{background:var(--sumi);border-color:var(--sumi);color:var(--kinari)}
