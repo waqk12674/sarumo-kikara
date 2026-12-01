@@ -79,7 +79,7 @@ export async function finish() {
   try { await img.decode(); } catch {} // 絵の高さが決まってから出す（広告の帯の判定で、ボタンの位置を測るため）
   document.getElementById("result").hidden = false;
   play("result");
-  ga("game_end");
+  ga("game_end", { score: G.score });
   record = { score: G.score, monkeys: placed, secs: Math.round(G.simT * 10) / 10 };
   shareId = null;
   await onResult(record);
