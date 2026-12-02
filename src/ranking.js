@@ -83,7 +83,7 @@ for (const v of [card, dlgView]) {
 }
 
 // 取得済みのランキング。読めなかったときは残さず、次に開いたときにもう一度取得する。
-// 広告の帯を出したページの「もう一度」は読み直しなので、sessionStorage の skk_board に持ち越す（取り直すかは fresh で決める）
+// 広告の帯を出したページの「もう一度」と、リワード動画を見終わったあと（2026-12-02）は読み直しなので、sessionStorage の skk_board に持ち越す（取り直すかは fresh で決める）
 let board = null;
 try { board = JSON.parse(sessionStorage.getItem("skk_board")); } catch {}
 const keep = (d) => { board = d; try { sessionStorage.setItem("skk_board", JSON.stringify(d)); } catch {} return d; };
@@ -130,11 +130,16 @@ $("rankSend").addEventListener("click", () => {
 $("rankCfNo").addEventListener("click", () => rkCf.close());
 rkCf.addEventListener("close", () => { if (rkCf.returnValue !== "yes") $("rankName").focus(); rkCf.returnValue = ""; });
 $("rankCfYes").addEventListener("click", () => { rkCf.close("yes"); send($("rankName").value.trim()); });
+// 登録を送っている間（リワード動画を見終わったあとの読み直しは、送り終わるまで5秒まで待つ。src/main.js の reloadStart。2026-12-02）
+let sending = false;
+export const rankBusy = () => sending;
 async function send(name) {
   const msg = $("rankMsg");
   $("rankSend").disabled = true; msg.textContent = T.RANK_SENDING; msg.hidden = false;
+  sending = true;
   try {
-    const { status, data } = await call({ method: "POST", headers: { "content-type": "application/json" },
+    // keepalive：読み直しが5秒の待ちを超えても、送った登録は最後まで届ける（応答は受け取れないが、記録は残る）
+    const { status, data } = await call({ method: "POST", keepalive: true, headers: { "content-type": "application/json" },
       body: JSON.stringify({ player: player(), name, ...result }) });
     if (status === 429) { msg.textContent = T.RANK_BUSY; $("rankSend").disabled = false; return; }
     // 登録できない名前：記録はそのまま、名前を直して登録し直せる
@@ -147,7 +152,7 @@ async function send(name) {
   } catch (e) {
     msg.textContent = e.message === "offline" ? T.RANK_OFFLINE : T.RANK_FAIL;
     $("rankSend").disabled = false;
-  }
+  } finally { sending = false; }
 }
 
 // ---------- 画面の下の「ランキング」：開いているあいだはゲームを止める ----------

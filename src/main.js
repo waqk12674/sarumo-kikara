@@ -9,9 +9,9 @@ import { stepWind, setWindBanner } from "./wind.js";
 import { resize, fitCam } from "./camera.js";
 import { updateNext, dropHeldSilently, clearInput } from "./input.js";
 import { drawScene } from "./render.js";
-import { finish, takeSnap, showGeniee } from "./result.js";
-import { loadSounds, play } from "./audio.js";
-import "./ranking.js";
+import { finish, takeSnap, showGeniee, genieeHead } from "./result.js";
+import { loadSounds, play, holdSound } from "./audio.js";
+import { rankBusy } from "./ranking.js";
 const { Engine, Bodies, Body, Composite, Events, Vector } = Matter;
 
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
@@ -95,8 +95,71 @@ function restart() {
   try { sessionStorage.setItem("skk_autostart", "1"); } catch {}
   location.reload();
 }
-document.getElementById("resetBtn").addEventListener("click", restart);
-document.getElementById("again").addEventListener("click", restart);
+document.getElementById("resetBtn").addEventListener("click", restart); // プレイ中の「やり直す」は今までどおり（数えない・リワードにしない）
+// 結果画面の「もう一度」：動画リワードの回（rewardTurn）は動画を出し、見終わって閉じたら数えて読み直し、遊び方を出さずにすぐ始める（initReward の closed）。
+// 動画を出さない回は今までどおり restart（数を1つ増やすだけ）。Enter キーは「もう一度」にフォーカスがあるときだけ、ボタンの click としてここに来る
+const againBtn = document.getElementById("again");
+againBtn.addEventListener("click", () => {
+  if (rw.leaving) return; // 読み直しを待っている間（登録の送信待ち）は重ねて押さない
+  if (rewardTurn()) { showReward(); return; }
+  if (rw.showing && performance.now() - rw.showing < 5000) return; // 動画を出した直後は重ねて押さない
+  if (rw.showing) { rw.showing = 0; holdSound(false); } // 出してから5秒たっても閉じた知らせがない（動画が出なかった）ときは、音を戻してそのまま始める
+  countRetry();
+  restart();
+});
+
+/* ---------- リワード動画（ジーニーの WEB 動画リワード。2026-12-02 運営者、設定は index.html の ADS.reward・ADS.rewardEvery。手本は man-on-the-rock） ----------
+   ページを開いたときに1本読み（loadAllParallely）、ADS.rewardEvery 回目の「もう一度」ごとに、読めている（loaded）ときだけ「もう一度」を2行（.reward「(5秒広告を表示)」）にする。
+   押すと動画を出し（display）、見終わって閉じたら（closed の isRewarded）数えて読み直し、遊び方を出さずにすぐ始める（skk_autostart。次の動画も開き直したページで読む）。
+   ランキングは sessionStorage の skk_board で持ち越す（読み直しで API を呼ばない。src/ranking.js）。登録を送っている間（rankBusy）は送り終わるまで（5秒まで）読み直さない（reloadStart）。
+   途中で閉じたら retry() で読み直し、結果画面のまま（数えない）。読めない（timeout・スクリプトが読めない）回・動画を出さない回は今までどおりの「もう一度」で、広告がなくても遊べなくはしない。
+   動画を出してから5秒たっても閉じた知らせがなく、もう一度押されたら、そのまま始める（5秒以内は何もしない。あとから閉じた知らせが来ても読み直さない）。動画の間は音を止める（holdSound）。
+   手元・?adtest=1（ADS.dry）・?debug=1（DEBUG）、?noads=1・Cookie・waqk.jp 以外（ADS.reward が false）では読まない。GA4 に reward_show・reward_done・reward_close・reward_timeout */
+const rw = { ready: false, showing: 0, granted: false, leaving: false };
+// 始めた「もう一度」の数（見終わったあとは読み直すので、タブを閉じるまで sessionStorage の skk_retry_n で数える。途中で閉じた・動画が出なかった押し方は数えない）
+let retryN = 0;
+try { retryN = +sessionStorage.getItem("skk_retry_n") || 0; } catch {}
+function countRetry() { retryN++; try { sessionStorage.setItem("skk_retry_n", String(retryN)); } catch {} syncAgain(); }
+const rewardTurn = () => rw.ready && !rw.showing && (retryN + 1) % Math.max(1, ADS.rewardEvery || 1) === 0;
+const syncAgain = () => againBtn.classList.toggle("reward", rewardTurn());
+const gnReward = (fn) => { window.gn_wrapper_queue = window.gn_wrapper_queue ?? []; window.gn_wrapper_queue.push(() => window.gnsrwdmod.cmd.push(fn)); };
+// 読み直して、起動したら遊び方を出さずにすぐ始める（sessionStorage の skk_autostart。帯を出したページの restart と同じ印）。before は読み直す直前に呼ぶ（数える・GA4）
+const afterSend = (fn, t0 = Date.now()) => (rankBusy() && Date.now() - t0 < 5000 ? setTimeout(() => afterSend(fn, t0), 100) : fn());
+function reloadStart(before) {
+  rw.leaving = true;
+  afterSend(() => { if (before) before(); try { sessionStorage.setItem("skk_autostart", "1"); } catch {} location.reload(); });
+}
+function initReward() {
+  if (!ADS.reward || ADS.dry || ADS.failed || DEBUG) return;
+  genieeHead().addEventListener("error", () => { rw.ready = false; syncAgain(); });
+  gnReward(() => window.gnsrwdmod.loadAllParallely({
+    rewarded: () => { rw.granted = true; },
+    loaded: () => { rw.ready = true; syncAgain(); },
+    closed: (payload) => {
+      const wasShowing = rw.showing; rw.showing = 0;
+      if (payload?.isRewarded || rw.granted) {
+        ga("reward_done");
+        // 5秒の逃げ道で先に次のプレイを始めていたら、読み直さない（数はもう数えた）
+        if (!wasShowing || document.getElementById("result").hidden) { holdSound(false); return; }
+        // イベントの中で直接ページを移さない（ジーニーの注意書き）。遊び方を飛ばす印は読み直す直前に置く
+        setTimeout(() => reloadStart(() => { countRetry(); ga("game_retry", { via: "reward" }); }), 0);
+      } else {
+        ga("reward_close");
+        holdSound(false);
+        syncAgain();
+        window.gnsrwdmod.retry();
+      }
+    },
+    timeout: () => { rw.ready = false; syncAgain(); ga("reward_timeout"); },
+  }));
+}
+function showReward() {
+  rw.showing = performance.now(); rw.granted = false; rw.ready = false; syncAgain();
+  holdSound(true); // 動画の音と重ねない（見終わったら読み直す。途中で閉じたら closed で戻す）
+  ga("reward_show");
+  gnReward(() => window.gnsrwdmod.display());
+}
+initReward();
 
 // ---------- ?debug=1：調整パネルと数値表示 ----------
 const dbgInfo = document.getElementById("dbgInfo");
@@ -160,7 +223,7 @@ loadMonkeys().then(() => {
   addEventListener("resize", resize);
   showGeniee(); // ジーニーのオーバーレイ（広告の高さを測って resize し直すので、init のあと）
   // 遊び方を出して、「はじめる」まで止めておく（そのタップで環境音も鳴りはじめる）。
-  // 帯を出したページの「もう一度」で読み直したときは出さずに始める（音は最初のタップで鳴りはじめる。audio.js）
+  // 帯を出したページの「もう一度」・リワード動画を見終わったあと（reloadStart）に読み直したときは出さずに始める（音は最初のタップで鳴りはじめる。audio.js）
   let auto = false;
   try { auto = sessionStorage.getItem("skk_autostart") === "1"; sessionStorage.removeItem("skk_autostart"); } catch {}
   if (!auto) { G.paused = true; howto.showModal(); }

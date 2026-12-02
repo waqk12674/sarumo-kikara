@@ -94,18 +94,24 @@ export async function finish() {
 // その側の provider が 'geniee' のときだけ。手元・?debug=1・?adtest=1（ADS.dry）、?noads=1・Cookie（ADS.banner が false）では読まない。共有ページ /s/… でも出す（中身はトップと同じ。2026-11-24 運営者）。
 // タグは index.html の <template id="geniee-…">（createContextualFragment で入れると中の script が動く）。wrapper.min.js が読めなければ div を外す。
 // ジーニーが body の最後に足す広告の高さの余白 #geniee_overlay_boots を測り、G.adB・--adB でゲームの画面・下の札・結果画面をその分上げる（muscle-painter と同じ）
+// ジーニーの head タグ（wrapper.min.js）は1ページに1回だけ入れる。オーバーレイ（showGeniee）とリワード動画（main.js の initReward）で共有する。戻り値は wrapper.min.js の script 要素
+const gFrag = (id) => document.createRange().createContextualFragment(document.getElementById(id).innerHTML);
+let genieeScript = null;
+export function genieeHead() {
+  if (!genieeScript) { const head = gFrag("geniee-head"); genieeScript = head.querySelector('script[src*="cpt.geniee.jp"]'); document.head.append(head); }
+  return genieeScript;
+}
 export function showGeniee() {
   if (!ADS.banner || ADS.dry || ADS.failed || (innerWidth > innerHeight && innerHeight < 500)) return;
   const pc = innerWidth - 16 >= 728;
   if (ADS[pc ? "provider_pc" : "provider_sp"] !== "geniee") return;
-  const frag = (id) => document.createRange().createContextualFragment(document.getElementById(id).innerHTML);
-  const body = frag(pc ? "geniee-pc" : "geniee-sp"), div = body.querySelector("[data-cptid]"), head = frag("geniee-head");
-  head.querySelector('script[src*="cpt.geniee.jp"]').addEventListener("error", () => div.remove());
+  const body = gFrag(pc ? "geniee-pc" : "geniee-sp"), div = body.querySelector("[data-cptid]");
   new MutationObserver((m, o) => {
     const b = document.getElementById("geniee_overlay_boots"); if (!b) return; o.disconnect();
     new ResizeObserver(() => { G.adB = b.offsetHeight; document.documentElement.style.setProperty("--adB", G.adB + "px"); resize(); }).observe(b);
   }).observe(document.body, { childList: true });
-  document.head.append(head); document.body.append(body);
+  genieeHead().addEventListener("error", () => div.remove());
+  document.body.append(body);
 }
 function showBanner() {
   if (!ADS.banner || G.bandH || ADS.failed || location.pathname.includes("/s/")) return;

@@ -26,6 +26,9 @@ var ADS = {
   banner: true,    // 結果画面の上の広告の帯
   bannerSlot: '4643513007',  // AdSense の広告ユニットの data-ad-slot。だし巻きの帯のユニットを使い回す（ゲームごとの収益は AdSense の Top pages で見る。2026-10-29 運営者）
   h5: 'off',       // H5 ゲーム広告（adBreak）：'off' / 'test' / 'on'。このゲームはまだ使わない（'on' にするときは、秋刀魚の「もう一度」の adBreak も src/result.js に写す）
+  // 結果画面の「もう一度」をジーニーの WEB 動画リワードにする（2026-12-02 運営者。全ゲーム同じ。src/main.js の initReward）。動画を出す回で動画が読めているときだけ「もう一度（5秒広告を表示）」になる。false で今までの「もう一度」
+  reward: true,
+  rewardEvery: 3,  // 何回目の「もう一度」ごとに動画を出すか（3 なら3回目・6回目…。1 なら毎回）。数はタブを閉じるまで sessionStorage の skk_retry_n
 };
 // ?noads=1：何も読まず、何も出さない。?adtest=1：テスト用の広告（収益に数えられない。H5 は 'test' で動く）
 // Cookie waqk_noads=1（ハブと共通・30日）：?noads=1 で付き、?noads=0 で消える。強い順に ?noads=1 → ?adtest=1・?adprov=adx → ?noads=0 → Cookie
@@ -46,7 +49,7 @@ var ADS = {
   ADS.test = !im && q.get('adtest') === '1';
   if (im && q.get('adtest') === '1' && noads !== '1') ADS.dry = ADS.enabled; // AdX の ?adtest=1 は空の帯（Cookie があっても出す）
   var off = noads === '1' || (!ADS.test && prov !== 'adx' && prov !== 'geniee' && noads !== '0' && /(?:^|;\s*)waqk_noads=1(?:;|$)/.test(document.cookie));
-  if (!ADS.enabled || off) { ADS.banner = !!ADS.dry; ADS.h5 = 'off'; }
+  if (!ADS.enabled || off) { ADS.banner = !!ADS.dry; ADS.h5 = 'off'; ADS.reward = false; }
   else if (ADS.test && ADS.h5 !== 'off') ADS.h5 = 'test'; // h5 が 'off' のときは ?adtest=1 でも head で読まない
   // adsbygoogle.js は、H5 を使うときはここで、帯は帯を作るとき（showBanner）に初めて読む
   ADS.load = function () {
@@ -204,6 +207,11 @@ html[lang="en"] .next .nm b{line-break:auto} /* 英語は単語の途中で折�
   background:rgba(240,233,219,.88);color:var(--sumi);text-align:center;text-decoration:none}
 .card #share{background:var(--shu);border-color:var(--shu);color:var(--kinari);font-weight:800}
 .card .tip .pill{flex:0 1 auto;padding:7px 18px;font-size:13px}
+/* 動画リワードの回の「もう一度」（.reward。src/main.js の syncAgain）：2行目に小さく「(5秒広告を表示)」（2026-12-02）。
+   上下の余白を詰めて中身を低くし、高さは行の並び（stretch）で隣の「Xでシェア」「ランキング」と同じのまま。2行は縦横の中央にそろえる */
+#again .ad{display:none}
+.card #again.reward{display:flex;flex-direction:column;justify-content:center;align-items:center;padding-top:0;padding-bottom:0;line-height:1.15}
+.card #again.reward .ad{display:block;margin-top:1px;font-size:10px;font-weight:400;line-height:1.1;opacity:.8}
 .card p{margin:0;font-size:12px;line-height:1.7;color:var(--usuzumi);text-align:center}
 .card img{max-height:46vh}
 /* 縦の中央寄せは margin:auto で（カードが画面より高いときは上から並べ、画像の上が切れてスクロールで戻れなくなるのを防ぐ） */
@@ -360,7 +368,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="row acts">
       <button id="share" class="pill"><span lang="ja">Xでシェア</span><span lang="en">Share on X</span></button>
       <button id="rankToggle" class="pill" aria-expanded="false" aria-controls="rankBox"><span class="op"><span lang="ja">ランキング</span><span lang="en">Ranking</span></span><span class="cl"><span lang="ja">閉じる</span><span lang="en">Close</span></span></button>
-      <button id="again" class="pill"><span lang="ja">もう一度</span><span lang="en">Play again</span></button>
+      <button id="again" class="pill"><span lang="ja">もう一度<span class="ad">(5秒広告を表示)</span></span><span lang="en">Play again<span class="ad">(5-sec ad)</span></span></button>
     </div>
     <div class="row tip">
       <button class="pill" data-waqk-more-button><span lang="ja">ほかのゲーム</span><span lang="en">More games</span></button>

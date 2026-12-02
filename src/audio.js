@@ -5,6 +5,7 @@ const A = cfg.AUDIO;
 const buffers = {};
 const last = {};
 let ctx = null, master = null, ambient = null, muted = false;
+let held = false; // リワード動画の間は音を止めたままにする（holdSound。最初のタップの resume でも戻さない）
 try { muted = localStorage.getItem("skk_muted") === "1"; } catch {}
 
 export function loadSounds() {
@@ -22,7 +23,15 @@ export function loadSounds() {
       .catch(() => {});
   }
   // iOS などは、最初に画面を押したときでないと音が出ない
-  addEventListener("pointerdown", () => { if (ctx.state !== "running") ctx.resume().then(startAmbient, () => {}); }, true);
+  addEventListener("pointerdown", () => { if (ctx.state !== "running" && !held) ctx.resume().then(startAmbient, () => {}); }, true);
+}
+
+// リワード動画の間は効果音と環境音のループ（どちらも AudioContext）を止める（src/main.js の showReward。2026-12-02）。
+// holdSound(false) で戻す（途中で閉じた・動画が出なかったとき。見終わったときは読み直すので戻さない）
+export function holdSound(on) {
+  held = on;
+  if (!ctx) return;
+  try { const p = on ? ctx.suspend() : ctx.resume().then(startAmbient); if (p && p.catch) p.catch(() => {}); } catch {}
 }
 
 // name：AUDIO.FILES の用途名。rate で音の高さを変える
