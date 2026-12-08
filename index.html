@@ -28,7 +28,7 @@ var ADS = {
   h5: 'off',       // H5 ゲーム広告（adBreak）：'off' / 'test' / 'on'。このゲームはまだ使わない（'on' にするときは、秋刀魚の「もう一度」の adBreak も src/result.js に写す）
   // 結果画面の「もう一度」をジーニーの WEB 動画リワードにする（2026-12-02 運営者。全ゲーム同じ。src/main.js の initReward）。動画を出す回で動画が読めているときだけ「もう一度（5秒広告を表示）」になる。false で今までの「もう一度」
   reward: true,
-  rewardEvery: 3,  // 何回目の「もう一度」ごとに動画を出すか（3 なら3回目・6回目…。1 なら毎回）。数はタブを閉じるまで sessionStorage の skk_retry_n
+  rewardEvery: 3,  // 何回目の「もう一度」ごとに動画を出すか（3 なら3回目。その回に読めていなければ次の回に持ち越し、見終わったらまた3回目から。1 なら毎回）。数はタブを閉じるまで sessionStorage の skk_retry_n
 };
 // ?noads=1：何も読まず、何も出さない。?adtest=1：テスト用の広告（収益に数えられない。H5 は 'test' で動く）
 // Cookie waqk_noads=1（ハブと共通・30日）：?noads=1 で付き、?noads=0 で消える。強い順に ?noads=1 → ?adtest=1・?adprov=adx → ?noads=0 → Cookie
