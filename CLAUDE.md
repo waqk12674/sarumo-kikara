@@ -78,6 +78,6 @@
     - 手元での確かめ方：playwright の `page.route` で index.html の `if (location.hostname !== 'waqk.jp') {` を `if (false) {` に置き換え、偽の `window.gnsrwdmod`（`cmd.push(fn)` ですぐ fn を呼び、`loadAllParallely(l)` で `l.loaded()`、`display()` で `l.closed({ isRewarded: true })` などを呼ぶ）を addInitScript で入れる。wrapper.min.js の通信も route で止める（本物を読まない）。`?debug=1` では読まないので付けない（キー9の近道は使えない。結果画面は `__saru` がないので、物理を進めて落とすか、page.route で main.js の `if (DEBUG) {` を `if (true) {` にしてキー9を使う）
 - 画面サイズ固定（ドラッグでページがスクロールしない）
 - 配信は「ゲームごとの Worker ルート `waqk.jp/sarumo-kikara/*`＋`_redirects` の `/sarumo-kikara/* /:splat 200` で静的配信」。run_worker_first は処理が必要なパスだけ。`.assetsignore` は許可リスト方式
-- localStorage のキーは `skk_` で始める（`skk_muted`・`skk_player`・`skk_name`）。sessionStorage も同じ（`skk_autostart`・`skk_board`・`skk_retry_n`）
+- localStorage のキーは `skk_` で始める（`skk_muted`・`skk_player`・`skk_name`）。sessionStorage も同じ（`skk_autostart`・`skk_board`・`skk_retry_n`・`skk_keepboard`（ゲームが読み直す直前に置く印。`skk_board` を読み戻すのはこの印があるときだけで、利用者の再読み込みでは API から取り直す。2026-12-12））
 - 公開URL・OGPのURLは `https://waqk.jp/sarumo-kikara/` で書く
 - GA4 のイベント（2026-11-12。トップのプレイ回数にも使う）：`state.js` の `ga()`。`game_start` は1プレイの最初に札からサルを連れてきたとき1回（`G.gaStarted`。`init()` で戻す）。`game_end` は結果画面（`finish`。result なし）、`game_retry` は「もう一度」「やり直す」（`restart`）、`share` は Xでシェア

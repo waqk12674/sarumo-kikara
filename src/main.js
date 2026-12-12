@@ -92,7 +92,7 @@ function updateHud() {
 function restart() {
   ga("game_retry");
   if (!G.bandH) { init(); return; }
-  try { sessionStorage.setItem("skk_autostart", "1"); } catch {}
+  try { sessionStorage.setItem("skk_autostart", "1"); sessionStorage.setItem("skk_keepboard", "1"); } catch {}
   location.reload();
 }
 document.getElementById("resetBtn").addEventListener("click", restart); // プレイ中の「やり直す」は今までどおり（数えない・リワードにしない）
@@ -132,7 +132,7 @@ const gnReward = (fn) => { window.gn_wrapper_queue = window.gn_wrapper_queue ?? 
 const afterSend = (fn, t0 = Date.now()) => (rankBusy() && Date.now() - t0 < 5000 ? setTimeout(() => afterSend(fn, t0), 100) : fn());
 function reloadStart(before) {
   rw.leaving = true;
-  afterSend(() => { if (before) before(); try { sessionStorage.setItem("skk_autostart", "1"); } catch {} location.reload(); });
+  afterSend(() => { if (before) before(); try { sessionStorage.setItem("skk_autostart", "1"); sessionStorage.setItem("skk_keepboard", "1"); } catch {} location.reload(); });
 }
 function initReward() {
   if (!ADS.reward || ADS.dry || ADS.failed || DEBUG) return;

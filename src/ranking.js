@@ -84,8 +84,13 @@ for (const v of [card, dlgView]) {
 
 // 取得済みのランキング。読めなかったときは残さず、次に開いたときにもう一度取得する。
 // 広告の帯を出したページの「もう一度」と、リワード動画を見終わったあと（2026-12-02）は読み直しなので、sessionStorage の skk_board に持ち越す（取り直すかは fresh で決める）
+// 読み戻すのは、ゲームが自分で読み直したとき（main.js の restart と reloadStart が skk_keepboard の印を置く）だけ。利用者の再読み込み・開き直しでは捨てて API から取り直す（2026-12-12）
 let board = null;
-try { board = JSON.parse(sessionStorage.getItem("skk_board")); } catch {}
+try {
+  if (sessionStorage.getItem("skk_keepboard")) board = JSON.parse(sessionStorage.getItem("skk_board"));
+  else sessionStorage.removeItem("skk_board");
+  sessionStorage.removeItem("skk_keepboard");
+} catch {}
 const keep = (d) => { board = d; try { sessionStorage.setItem("skk_board", JSON.stringify(d)); } catch {} return d; };
 const fresh = (d) => d && Date.now() < d.dayStart + 864e5;
 async function load(v) {
